@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PPL記録">
+<title>🔥 PPL記録</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --bg2: #1a1a1a;
+    --bg3: #242424;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #f0f0f0;
+    --text2: #888;
+    --text3: #555;
+    --green: #00d97e;
+    --green-dim: rgba(0,217,126,0.12);
+    --accent: #ff6b35;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, 'Helvetica Neue', sans-serif; }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+
+  .app-header {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg);
+    padding: 16px 16px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .header-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .app-title { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+  .date-badge {
+    font-size: 12px; color: var(--text2);
+    background: var(--bg3); border: 0.5px solid var(--border);
+    border-radius: 20px; padding: 5px 12px; cursor: pointer;
+  }
+  .day-tabs { display: flex; gap: 0; }
+  .tab {
+    flex: 1; padding: 10px 4px; font-size: 13px; font-weight: 500;
+    background: none; border: none; color: var(--text3); cursor: pointer;
+    border-bottom: 2px solid transparent; transition: all 0.2s;
+  }
+  .tab.active { color: var(--green); border-bottom-color: var(--green); }
+
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(4,1fr); gap: 8px;
+    padding: 14px 16px;
+  }
+  .stat { background: var(--bg2); border-radius: var(--radius-sm); padding: 10px 8px; text-align: center; }
+  .stat-val { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1; }
+  .stat-label { font-size: 10px; color: var(--text3); margin-top: 3px; }
+
+  .content { padding: 0 16px 100px; }
+  .section-header {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    color: var(--accent); text-transform: uppercase;
+    margin: 20px 0 10px;
+  }
+
+  /* Exercise card */
+  .ex-card {
+    background: var(--bg2); border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    margin-bottom: 10px; overflow: hidden;
+  }
+  .ex-card-header {
+    padding: 12px 14px 10px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .ex-header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .ex-title { font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.3; }
+  .ex-note { font-size: 11px; color: var(--text3); margin-top: 3px; line-height: 1.4; }
+  .ex-progress { font-size: 12px; color: var(--green); font-weight: 600; white-space: nowrap; }
+
+  /* OR selector */
+  .or-selector { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .or-btn {
+    padding: 5px 12px; font-size: 12px; font-weight: 500;
+    background: var(--bg3); border: 0.5px solid var(--border2);
+    border-radius: 20px; color: var(--text2); cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .or-btn.selected {
+    background: var(--green-dim); border-color: var(--green);
+    color: var(--green);
+  }
+
+  /* Sets */
+  .sets-head {
+    display: grid; grid-template-columns: 28px 1fr 1fr 40px;
+    gap: 6px; padding: 7px 14px;
+    font-size: 11px; color: var(--text3);
+    border-bottom: 0.5px solid var(--border);
+  }
+  .sets-head span { text-align: center; }
+  .set-row {
+    display: grid; grid-template-columns: 28px 1fr 1fr 40px;
+    gap: 6px; padding: 7px 14px; align-items: center;
+    border-bottom: 0.5px solid var(--border);
+    transition: background 0.15s;
+  }
+  .set-row.done { background: var(--green-dim); }
+  .set-num { font-size: 12px; color: var(--text3); text-align: center; font-weight: 600; }
+  .set-input {
+    background: var(--bg3); border: 0.5px solid var(--border);
+    border-radius: 6px; padding: 8px 6px;
+    font-size: 15px; font-weight: 600; color: var(--text);
+    text-align: center; width: 100%;
+    -webkit-appearance: none; appearance: none;
+  }
+  .set-input:focus { outline: none; border-color: var(--green); background: var(--bg); }
+  .set-row.done .set-input { color: var(--text3); }
+  .check-wrap { display: flex; justify-content: center; }
+  .check-btn {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1.5px solid var(--border2); background: none;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; font-size: 14px;
+  }
+  .check-btn.checked { background: var(--green); border-color: var(--green); }
+  .add-set-wrap { padding: 8px 14px; }
+  .add-set-btn {
+    width: 100%; background: none; border: 0.5px dashed var(--border2);
+    border-radius: var(--radius-sm); color: var(--text3);
+    font-size: 12px; padding: 8px; cursor: pointer;
+  }
+  .add-set-btn:active { background: var(--bg3); }
+
+  .bottom-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    padding: 12px 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--bg) 80%, transparent);
+    display: flex; gap: 10px;
+  }
+  .btn-save {
+    flex: 2; background: var(--green); color: #000;
+    border: none; border-radius: var(--radius); padding: 14px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .btn-save:active { opacity: 0.85; }
+  .btn-hist {
+    flex: 1; background: var(--bg2); color: var(--text2);
+    border: 0.5px solid var(--border2); border-radius: var(--radius); padding: 14px;
+    font-size: 14px; font-weight: 500; cursor: pointer;
+  }
+  .btn-hist:active { background: var(--bg3); }
+
+  /* Date overlay */
+  .overlay {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(0,0,0,0.7); align-items: flex-end; justify-content: center;
+  }
+  .overlay.show { display: flex; }
+  .date-sheet {
+    background: var(--bg2); border-radius: 20px 20px 0 0;
+    padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    width: 100%; max-width: 500px;
+  }
+  .date-sheet h3 { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+  input[type=date] {
+    width: 100%; background: var(--bg3); border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-size: 16px; padding: 12px; margin-bottom: 12px;
+  }
+  .date-confirm {
+    width: 100%; background: var(--green); color: #000;
+    border: none; border-radius: var(--radius-sm); padding: 13px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+
+  /* History overlay */
+  .hist-overlay {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: var(--bg); overflow-y: auto;
+  }
+  .hist-overlay.show { display: block; }
+  .hist-header {
+    position: sticky; top: 0; background: var(--bg);
+    padding: 16px; border-bottom: 0.5px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .close-btn {
+    background: var(--bg2); border: 0.5px solid var(--border2);
+    color: var(--text); border-radius: 20px; padding: 6px 14px;
+    font-size: 13px; cursor: pointer;
+  }
+  .hist-content { padding: 16px; }
+  .hist-item {
+    background: var(--bg2); border: 0.5px solid var(--border);
+    border-radius: var(--radius); padding: 14px; margin-bottom: 10px;
+  }
+  .hist-date-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .hist-date { font-size: 11px; color: var(--text3); }
+  .hist-day-tag {
+    font-size: 10px; font-weight: 600; padding: 2px 8px;
+    border-radius: 20px; background: var(--bg3);
+    border: 0.5px solid var(--border2); color: var(--text2);
+  }
+  .hist-ex { font-size: 13px; color: var(--text); margin-bottom: 2px; font-weight: 500; }
+  .hist-sets-str { font-size: 11px; color: var(--text3); margin-bottom: 6px; }
+
+  .toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+    background: var(--green); color: #000; font-size: 13px; font-weight: 700;
+    padding: 9px 20px; border-radius: 20px; display: none; z-index: 200;
+    white-space: nowrap;
+  }
+
+  /* ex delete btn */
+  .ex-del-btn{background:none;border:none;color:var(--text3);font-size:16px;cursor:pointer;padding:0 0 0 4px;line-height:1;}
+  /* or-add button */
+  .or-add-btn{padding:4px 10px;font-size:12px;background:none;border:0.5px dashed var(--border2);border-radius:20px;color:var(--text3);cursor:pointer;white-space:nowrap;}
+  .or-add-btn:active{background:var(--bg3);}
+  /* Add exercise form */
+  .add-ex-trigger{width:100%;background:none;border:0.5px dashed var(--border2);border-radius:var(--radius);padding:13px;font-size:13px;color:var(--text3);cursor:pointer;margin-bottom:10px;display:block;}
+  .add-ex-trigger:active{background:var(--bg2);}
+  .add-ex-card{background:var(--bg2);border:0.5px solid var(--border2);border-radius:var(--radius);padding:14px;margin-bottom:10px;}
+  .add-ex-label{font-size:13px;color:var(--text2);margin-bottom:10px;font-weight:500;}
+  .add-ex-input{width:100%;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:10px 12px;font-size:14px;color:var(--text);margin-bottom:8px;display:block;}
+  .add-ex-input:focus,.add-ex-note:focus,.add-ex-sets:focus{outline:none;border-color:var(--green);}
+  .add-ex-input::placeholder,.add-ex-note::placeholder{color:var(--text3);}
+  .add-ex-row{display:flex;gap:8px;margin-bottom:8px;}
+  .add-ex-note{flex:1;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:9px 12px;font-size:13px;color:var(--text);}
+  .add-ex-sets{width:64px;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:9px 8px;font-size:13px;color:var(--text);text-align:center;}
+  .add-ex-confirm{width:100%;background:var(--green);color:#000;border:none;border-radius:var(--radius-sm);padding:11px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:6px;display:block;}
+  .add-ex-confirm:active{opacity:0.85;}
+  .add-ex-cancel{width:100%;background:none;border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:9px;font-size:13px;color:var(--text3);cursor:pointer;display:block;}
+  /* Confirm dialog */
+  .confirm-overlay{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.75);align-items:center;justify-content:center;}
+  .confirm-overlay.show{display:flex;}
+  .confirm-box{background:var(--bg2);border-radius:var(--radius);padding:20px;width:280px;border:0.5px solid var(--border2);}
+  .confirm-msg{font-size:14px;color:var(--text);margin-bottom:16px;line-height:1.5;}
+  .confirm-btns{display:flex;gap:8px;}
+  .confirm-cancel-btn{flex:1;background:var(--bg3);color:var(--text2);border:0.5px solid var(--border2);border-radius:var(--radius-sm);padding:10px;font-size:13px;cursor:pointer;}
+  .confirm-ok-btn{flex:1;background:#ff4d4d;color:#fff;border:none;border-radius:var(--radius-sm);padding:10px;font-size:13px;font-weight:700;cursor:pointer;}
+
+  /* OR add bottom sheet */
+  .or-sheet {
+    display: none; position: fixed; inset: 0; z-index: 150;
+    background: rgba(0,0,0,0.7); align-items: flex-end; justify-content: center;
+  }
+  .or-sheet.show { display: flex; }
+  .or-sheet-box {
+    background: var(--bg2); border-radius: 20px 20px 0 0;
+    padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    width: 100%; max-width: 500px;
+  }
+  .or-sheet-title { font-size: 13px; color: var(--text2); margin-bottom: 12px; font-weight: 500; line-height: 1.4; }
+  .or-sheet-input {
+    width: 100%; background: var(--bg3); border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm); color: var(--text);
+    font-size: 16px; padding: 12px; margin-bottom: 10px; display: block;
+  }
+  .or-sheet-input:focus { outline: none; border-color: var(--green); }
+  .or-sheet-input::placeholder { color: var(--text3); }
+  .or-sheet-confirm {
+    width: 100%; background: var(--green); color: #000;
+    border: none; border-radius: var(--radius-sm); padding: 13px;
+    font-size: 15px; font-weight: 700; cursor: pointer; margin-bottom: 8px; display: block;
+  }
+  .or-sheet-cancel {
+    width: 100%; background: none; border: 0.5px solid var(--border2);
+    border-radius: var(--radius-sm); color: var(--text3);
+    font-size: 14px; padding: 11px; cursor: pointer; display: block;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="header-top">
+    <span class="app-title">🔥 PPL記録</span>
+    <span class="date-badge" id="date-badge" onclick="openDatePicker()">読込中...</span>
+  </div>
+  <div class="day-tabs">
+    <button class="tab active" onclick="switchDay('mon')">Push</button>
+    <button class="tab" onclick="switchDay('wed')">Pull</button>
+    <button class="tab" onclick="switchDay('fri')">Leg+Push</button>
+  </div>
+</div>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-val" id="s-ex">0</div><div class="stat-label">種目</div></div>
+  <div class="stat"><div class="stat-val" id="s-sets">0</div><div class="stat-label">セット</div></div>
+  <div class="stat"><div class="stat-val" id="s-done">0</div><div class="stat-label">完了</div></div>
+  <div class="stat"><div class="stat-val" id="s-vol">0</div><div class="stat-label">kg総量</div></div>
+</div>
+
+<div class="content" id="content"></div>
+
+<div class="bottom-bar">
+  <button class="btn-save" onclick="saveWorkout()">保存</button>
+  <button class="btn-hist" onclick="openHistory()">履歴</button>
+</div>
+
+<div class="overlay" id="date-overlay" onclick="closeDatePicker(event)">
+  <div class="date-sheet">
+    <h3>日付を選択</h3>
+    <input type="date" id="date-input">
+    <button class="date-confirm" onclick="confirmDate()">確定</button>
+  </div>
+</div>
+
+<div class="hist-overlay" id="hist-overlay">
+  <div class="hist-header">
+    <button class="close-btn" onclick="closeHistory()">← 戻る</button>
+    <span style="font-size:15px;font-weight:600;">過去の記録</span>
+  </div>
+  <div class="hist-content" id="hist-content"></div>
+</div>
+
+
+<div class="confirm-overlay" id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-msg" id="confirm-msg"></div>
+    <div class="confirm-btns">
+      <button class="confirm-cancel-btn" onclick="confirmCancel()">キャンセル</button>
+      <button class="confirm-ok-btn" id="confirm-ok-btn">削除</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// options: array → OR選択あり。string → 固定種目名
+const MENU = {
+  mon: {
+    sections: [{
+      name: '',
+      exercises: [
+        { options: ['ベンチプレス'], note: '1〜3set: 5rep 重め／4〜5set: 6〜8rep 軽め', sets: 5 },
+        { options: ['ディップス'], note: '10〜12rep × 3set', sets: 3 },
+        { options: ['インクラインダンベルプレス'], note: '10〜12rep × 3set', sets: 3 },
+        { options: ['ショルダープレス'], note: '10〜12rep × 3set', sets: 3 },
+        { options: ['サイドレイズ'], note: '重め10〜15rep／軽め20〜30rep 計3set', sets: 3 },
+        { options: ['ケーブルプレスダウン'], note: '10〜12rep × 2〜3set', sets: 2 },
+      ]
+    }]
+  },
+  wed: {
+    sections: [{
+      name: '',
+      exercises: [
+        { options: ['懸垂', 'ラットプルダウン'], note: '8〜12rep × 3set', sets: 3 },
+        { options: ['ベントオーバーロー', 'シーテッドロー'], note: '8〜12rep × 3set（週替わり）', sets: 3 },
+        { options: ['ルーマニアンデッドリフト', 'ルーマニアンダンベルデッドリフト'], note: '8〜12rep × 3set ※ベントロー週はダンベル', sets: 3 },
+        { options: ['フェイスプル', 'リアデルト'], note: '12〜15rep × 3set', sets: 3 },
+        { options: ['ダンベルカール', 'ケーブルカール'], note: '10〜12rep × 3set', sets: 3 },
+        { options: ['ハンマーカール'], note: '10〜12rep × 2set', sets: 2 },
+      ]
+    }]
+  },
+  fri: {
+    sections: [
+      {
+        name: 'Leg',
+        exercises: [
+          { options: ['アウターサイ'], note: '10rep × 2set ウォームアップ・軽め', sets: 2 },
+          { options: ['スミスマシンスクワット', 'ハックスクワット', 'ブルガリアンスクワット'], note: '8〜12rep × 4set', sets: 4 },
+          { options: ['レッグカール'], note: '8〜12rep × 3set', sets: 3 },
+          { options: ['シーテッドカーフレイズ', 'スタンディングカーフレイズ'], note: '10〜12rep × 3set（週替わり）', sets: 3 },
+        ]
+      },
+      {
+        name: 'Push補助',
+        exercises: [
+          { options: ['ペックフライ', 'ダンベルフライ'], note: '10〜12rep × 3set', sets: 3 },
+          { options: ['ケーブルサイドレイズ', 'ケーブルフロントレイズ'], note: '10〜12rep × 2set', sets: 2 },
+          { options: ['マシンショルダープレス（フロント狙い）', 'マシンショルダープレス（中部狙い）'], note: '10〜12rep × 2set ※余力残す', sets: 2 },
+        ]
+      }
+    ]
+  }
+};
+
+let currentDay = 'mon';
+let currentDate = todayStr();
+let state = {};
+
+let exIdCounter = 2000;
+let addFormOpen = false;
+let pendingDeleteId = null;
+let orTargetId = null;
+
+
+function todayStr() { return new Date().toLocaleDateString('sv-SE'); }
+function formatDate(s) { const d = new Date(s); return `${d.getMonth()+1}/${d.getDate()}`; }
+
+function initDay(day) {
+  const list = [];
+  let id = 0;
+  MENU[day].sections.forEach(sec => {
+    sec.exercises.forEach(ex => {
+      const sets = [];
+      for (let i = 0; i < ex.sets; i++) sets.push({ w:'', r:'', done:false });
+      list.push({ id:id++, options:ex.options.slice(), selected:0, note:ex.note, section:sec.name, sets, custom:false });
+    });
+  });
+  return list;
+}
+
+function getState(day) {
+  if (!state[day]) state[day] = initDay(day);
+  return state[day];
+}
+
+function switchDay(day) {
+  currentDay = day;
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['mon','wed','fri'][i] === day);
+  });
+  render();
+}
+
+function render() {
+  const exList = getState(currentDay);
+  const container = document.getElementById('content');
+  container.innerHTML = '';
+  let lastSec = null;
+
+  exList.forEach(ex => {
+    if (ex.section !== lastSec) {
+      if (ex.section) {
+        const h = document.createElement('div');
+        h.className = 'section-header';
+        h.textContent = ex.section;
+        container.appendChild(h);
+      }
+      lastSec = ex.section;
+    }
+    container.appendChild(buildCard(ex));
+  });
+
+  // Add exercise form at the bottom
+  const formWrap = document.createElement('div');
+  if (!addFormOpen) {
+    formWrap.innerHTML = `<button class="add-ex-trigger" onclick="openAddForm()">＋ 種目を追加</button>`;
+  } else {
+    formWrap.innerHTML = `
+      <div class="add-ex-card">
+        <div class="add-ex-label">種目を追加</div>
+        <input class="add-ex-input" id="new-ex-name" placeholder="種目名（例：チェストプレス）" type="text">
+        <div class="add-ex-row">
+          <input class="add-ex-note" id="new-ex-note" placeholder="メモ（例：10〜12rep × 3set）" type="text">
+          <input class="add-ex-sets" id="new-ex-sets" type="number" inputmode="numeric" min="1" max="10" value="3">
+        </div>
+        <button class="add-ex-confirm" onclick="confirmAddEx()">追加する</button>
+        <button class="add-ex-cancel" onclick="closeAddForm()">キャンセル</button>
+      </div>`;
+  }
+  container.appendChild(formWrap);
+  updateStats();
+}
+
+function buildCard(ex) {
+  const done = ex.sets.filter(s => s.done).length;
+  const selectedName = ex.options[ex.selected];
+  const orHtml = `<div class="or-selector" id="or-${ex.id}">
+    ${ex.options.map((opt, oi) =>
+      `<button class="or-btn${oi === ex.selected ? ' selected' : ''}" onclick="selectOption(${ex.id},${oi})">${opt}</button>`
+    ).join('')}
+    <button class="or-add-btn" onclick="addOrOption(${ex.id})">＋or追加</button>
+  </div>`;
+  const setRows = ex.sets.map((s, si) => `
+    <div class="set-row${s.done?' done':''}" id="row-${ex.id}-${si}">
+      <span class="set-num">${si+1}</span>
+      <input class="set-input" type="number" inputmode="decimal" min="0" step="0.5" placeholder="kg" value="${s.w}"
+        oninput="updateSet(${ex.id},${si},'w',this.value)">
+      <input class="set-input" type="number" inputmode="numeric" min="0" step="1" placeholder="rep" value="${s.r}"
+        oninput="updateSet(${ex.id},${si},'r',this.value)">
+      <div class="check-wrap">
+        <button class="check-btn${s.done?' checked':''}" onclick="toggleDone(${ex.id},${si})">${s.done?'✓':''}</button>
+      </div>
+    </div>`).join('');
+  const card = document.createElement('div');
+  card.className = 'ex-card';
+  card.id = `card-${ex.id}`;
+  card.innerHTML = `
+    <div class="ex-card-header">
+      <div class="ex-header-row">
+        <div class="ex-title">${selectedName}</div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div class="ex-progress" id="prog-${ex.id}">${done}/${ex.sets.length}</div>
+          ${ex.custom ? `<button class="ex-del-btn" onclick="confirmDeleteEx(${ex.id})" title="削除">✕</button>` : ''}
+        </div>
+      </div>
+      <div class="ex-note">${ex.note}</div>
+      ${orHtml}
+    </div>
+    <div class="sets-head"><span>set</span><span>重量</span><span>回数</span><span>✓</span></div>
+    <div id="sets-body-${ex.id}">${setRows}</div>
+    <div class="add-set-wrap"><button class="add-set-btn" onclick="addSet(${ex.id})">＋ セット追加</button></div>`;
+  return card;
+}
+
+function openAddForm() { addFormOpen = true; render(); setTimeout(()=>document.getElementById('new-ex-name')?.focus(),80); }
+function closeAddForm() { addFormOpen = false; render(); }
+function confirmAddEx() {
+  const name = (document.getElementById('new-ex-name')?.value||'').trim();
+  if (!name) { showToast('種目名を入力してください'); return; }
+  const note = (document.getElementById('new-ex-note')?.value||'').trim();
+  const sets = Math.max(1, parseInt(document.getElementById('new-ex-sets')?.value)||3);
+  const setsArr = Array.from({length:sets}, ()=>({w:'',r:'',done:false}));
+  getState(currentDay).push({ id:exIdCounter++, options:[name], selected:0, note, section:'', sets:setsArr, custom:true });
+  addFormOpen = false;
+  render();
+  setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),80);
+}
+
+function addOrOption(exId) {
+  orTargetId = exId;
+  const ex = getState(currentDay).find(e=>e.id===exId);
+  if (!ex) return;
+  document.getElementById('or-sheet-title').textContent = ex.options[ex.selected] + ' のor選択肢を追加';
+  document.getElementById('or-input').value = '';
+  document.getElementById('or-sheet').classList.add('show');
+  setTimeout(()=>document.getElementById('or-input').focus(), 120);
+}
+function closeOrSheet() {
+  document.getElementById('or-sheet').classList.remove('show');
+  orTargetId = null;
+}
+function confirmOrOption() {
+  const name = (document.getElementById('or-input').value||'').trim();
+  if (!name) { document.getElementById('or-input').focus(); return; }
+  const ex = getState(currentDay).find(e=>e.id===orTargetId);
+  if (ex) { ex.options.push(name); render(); }
+  closeOrSheet();
+}
+
+function confirmDeleteEx(exId) {
+  const ex = getState(currentDay).find(e=>e.id===exId);
+  if (!ex) return;
+  pendingDeleteId = exId;
+  document.getElementById('confirm-msg').textContent = `「${ex.options[ex.selected]}」を削除しますか？`;
+  document.getElementById('confirm-ok-btn').onclick = doDeleteEx;
+  document.getElementById('confirm-overlay').classList.add('show');
+}
+function doDeleteEx() {
+  state[currentDay] = state[currentDay].filter(e=>e.id!==pendingDeleteId);
+  pendingDeleteId = null;
+  document.getElementById('confirm-overlay').classList.remove('show');
+  render();
+}
+function confirmCancel() {
+  pendingDeleteId = null;
+  document.getElementById('confirm-overlay').classList.remove('show');
+}
+
+function selectOption(id, oi) {
+  const ex = getState(currentDay).find(e=>e.id===id);
+  if (!ex) return;
+  ex.selected = oi;
+  const card = document.getElementById(`card-${id}`);
+  if (!card) return;
+  card.querySelector('.ex-title').textContent = ex.options[oi];
+  card.querySelectorAll('.or-btn').forEach((btn,i)=>btn.classList.toggle('selected',i===oi));
+}
+
+function updateSet(id, si, key, val) {
+  const ex = getState(currentDay).find(e => e.id === id);
+  if (ex) ex.sets[si][key] = val;
+  updateStats();
+}
+
+function toggleDone(id, si) {
+  const ex = getState(currentDay).find(e => e.id === id);
+  if (!ex) return;
+  ex.sets[si].done = !ex.sets[si].done;
+  const row = document.getElementById(`row-${id}-${si}`);
+  if (row) {
+    row.className = 'set-row' + (ex.sets[si].done ? ' done' : '');
+    const btn = row.querySelector('.check-btn');
+    btn.className = 'check-btn' + (ex.sets[si].done ? ' checked' : '');
+    btn.textContent = ex.sets[si].done ? '✓' : '';
+  }
+  const done = ex.sets.filter(s=>s.done).length;
+  const prog = document.getElementById(`prog-${id}`);
+  if (prog) prog.textContent = `${done}/${ex.sets.length}`;
+  updateStats();
+}
+
+function addSet(id) {
+  const ex = getState(currentDay).find(e => e.id === id);
+  if (!ex) return;
+  ex.sets.push({ w: '', r: '', done: false });
+  const si = ex.sets.length - 1;
+  const body = document.getElementById(`sets-body-${id}`);
+  const div = document.createElement('div');
+  div.className = 'set-row';
+  div.id = `row-${id}-${si}`;
+  div.innerHTML = `
+    <span class="set-num">${si+1}</span>
+    <input class="set-input" type="number" inputmode="decimal" min="0" step="0.5"
+      placeholder="kg" value="" oninput="updateSet(${id},${si},'w',this.value)">
+    <input class="set-input" type="number" inputmode="numeric" min="0" step="1"
+      placeholder="rep" value="" oninput="updateSet(${id},${si},'r',this.value)">
+    <div class="check-wrap">
+      <button class="check-btn" onclick="toggleDone(${id},${si})"></button>
+    </div>`;
+  body.appendChild(div);
+  updateStats();
+}
+
+function updateStats() {
+  const exList = getState(currentDay);
+  let totalSets = 0, doneSets = 0, vol = 0;
+  exList.forEach(ex => {
+    totalSets += ex.sets.length;
+    ex.sets.forEach(s => {
+      if (s.done) { doneSets++; vol += (parseFloat(s.w)||0) * (parseInt(s.r)||0); }
+    });
+  });
+  document.getElementById('s-ex').textContent = exList.length;
+  document.getElementById('s-sets').textContent = totalSets;
+  document.getElementById('s-done').textContent = doneSets;
+  document.getElementById('s-vol').textContent = Math.round(vol);
+}
+
+// Date
+function openDatePicker() {
+  document.getElementById('date-input').value = currentDate;
+  document.getElementById('date-overlay').classList.add('show');
+}
+function closeDatePicker(e) {
+  if (e.target === document.getElementById('date-overlay'))
+    document.getElementById('date-overlay').classList.remove('show');
+}
+function confirmDate() {
+  currentDate = document.getElementById('date-input').value || todayStr();
+  document.getElementById('date-badge').textContent = formatDate(currentDate);
+  document.getElementById('date-overlay').classList.remove('show');
+}
+
+// Storage
+function saveLS(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch(e) { return false; } }
+function loadLS(key) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch(e) { return null; } }
+function listKeys(prefix) {
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(prefix)) keys.push(k);
+  }
+  return keys.sort().reverse();
+}
+
+function saveWorkout() {
+  const key = 'ppl_' + currentDay + '_' + currentDate.replace(/-/g,'');
+  const exList = getState(currentDay).map(ex => ({
+    name: ex.options[ex.selected],
+    note: ex.note,
+    sets: ex.sets
+  }));
+  const ok = saveLS(key, { date: currentDate, day: currentDay, exercises: exList });
+  showToast(ok ? '保存しました ✓' : '保存失敗');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2000);
+}
+
+const DAY_LABEL = { mon: 'Push', wed: 'Pull', fri: 'Leg+Push' };
+
+function openHistory() {
+  document.getElementById('hist-overlay').classList.add('show');
+  const content = document.getElementById('hist-content');
+
+  // 全曜日のキーを集めて日付降順でソート
+  const allKeys = listKeys('ppl_');
+  if (!allKeys.length) {
+    content.innerHTML = '<p style="color:#555;font-size:14px;padding:20px 0;">まだ記録がありません。</p>';
+    return;
+  }
+
+  // key形式: ppl_{day}_{YYYYMMDD} → 末尾8桁で日付ソート
+  allKeys.sort((a, b) => {
+    const dateA = a.slice(-8);
+    const dateB = b.slice(-8);
+    if (dateB !== dateA) return dateB.localeCompare(dateA); // 日付降順
+    return a.localeCompare(b); // 同日は曜日順
+  });
+
+  let html = '';
+  allKeys.forEach(key => {
+    const d = loadLS(key);
+    if (!d) return;
+    const dayLabel = DAY_LABEL[d.day] || d.day;
+    const exHtml = d.exercises.map(ex => {
+      const done = ex.sets.filter(s => s.done);
+      const src = done.length ? done : ex.sets;
+      const str = src.filter(s => s.w || s.r).map(s => `${s.w||'?'}kg×${s.r||'?'}`).join(' / ') || '—';
+      return `<div class="hist-ex">${ex.name}</div><div class="hist-sets-str">${str}</div>`;
+    }).join('');
+    html += `
+      <div class="hist-item">
+        <div class="hist-date-row">
+          <span class="hist-date">${d.date}</span>
+          <span class="hist-day-tag">${dayLabel}</span>
+        </div>
+        ${exHtml}
+      </div>`;
+  });
+  content.innerHTML = html;
+}
+
+function closeHistory() {
+  document.getElementById('hist-overlay').classList.remove('show');
+}
+
+// Init
+document.getElementById('date-badge').textContent = formatDate(currentDate);
+render();
+</script>
+
+<div class="or-sheet" id="or-sheet">
+  <div class="or-sheet-box">
+    <div class="or-sheet-title" id="or-sheet-title">or選択肢を追加</div>
+    <input class="or-sheet-input" id="or-input" type="text" placeholder="種目名を入力（例：ダンベルカール）"
+      onkeydown="if(event.key==='Enter')confirmOrOption()">
+    <button class="or-sheet-confirm" onclick="confirmOrOption()">追加する</button>
+    <button class="or-sheet-cancel" onclick="closeOrSheet()">キャンセル</button>
+  </div>
+</div>
+</body>
+</html>
